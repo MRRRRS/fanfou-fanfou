@@ -242,9 +242,40 @@ function serveStatic(req, res, pathname) {
 
 /* ---------------- 启动 ---------------- */
 
+/**
+ * 前端统一请求 POST /api，body 是 {a:'get'|'post'|'del', p:原路径, b:请求体}。
+ * 这里把它翻译回原来的 REST 语义，复用 handleApi；这样同一份前端既能跑在
+ * Node（本地/云主机），也能跑在 EdgeOne 边缘函数上。
+ */
+function fakeReq(method, bodyJson) {
+  const { Readable } = require('stream');
+  const r = new Readable({ read() {} });
+  r.method = method;
+  setImmediate(function () {
+    if (bodyJson) r.push(JSON.stringify(bodyJson));
+    r.push(null);
+  });
+  return r;
+}
+
 http.createServer(function (req, res) {
   const u = new URL(req.url || '/', 'http://localhost');
+
+  // 单入口：POST /api
+  if (u.pathname === '/api') {
+    if (req.method === 'OPTIONS') return send(res, 200, { ok: true });
+    return readBody(req, function (env) {
+      if (!env || !env.a) return send(res, 400, { error: 'bad envelope' });
+      const method = env.a === 'del' ? 'DELETE' : (env.a === 'get' ? 'GET' : 'POST');
+      const p = String(env.p || '/api/all');
+      if (p.indexOf('/api') !== 0) return send(res, 400, { error: 'bad path' });
+      return handleApi(fakeReq(method, env.b), res, p, new URLSearchParams());
+    });
+  }
+
+  // 兼容旧的 REST 路径（/api/all、/api/meals/xxx 等），便于直接用 curl 调试
   if (u.pathname.indexOf('/api/') === 0) return handleApi(req, res, u.pathname, u.searchParams);
+
   return serveStatic(req, res, u.pathname);
 }).listen(PORT, function () {
   console.log('饭否饭否 —— 正式版（网页 + 共享存储）');

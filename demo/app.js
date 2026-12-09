@@ -83,20 +83,24 @@
   };
 
   /* ---------- 共享存储 ---------- */
+  /**
+   * 接口统一走 POST /api 这一个入口，请求体里带 {a, p, b}：
+   *   a = get | post | del   p = 原来的路径   b = 请求体
+   *
+   * 为什么不用 REST 的多个路径：EdgeOne 边缘函数一个文件对应一个路由，
+   * 用单入口可以让 Node 服务端和边缘函数共用同一套前端代码。
+   */
   var API = {
-    get: function (p) {
-      return fetch(p, { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); });
-    },
-    post: function (p, body) {
-      return fetch(p, {
+    call: function (action, p, body) {
+      return fetch('/api', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body || {})
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ a: action, p: p, b: body || null })
       }).then(function (r) { return r.json(); });
     },
-    del: function (p) {
-      return fetch(p, { method: 'DELETE' }).then(function (r) { return r.json(); });
-    }
+    get: function (p) { return API.call('get', p); },
+    post: function (p, body) { return API.call('post', p, body); },
+    del: function (p) { return API.call('del', p); }
   };
 
   /** 拉单个局（加入之后拿最新成员） */
@@ -1685,8 +1689,7 @@
   (function loadSharedQuery() {
     var mm = /[?&]s=([^&]+)/.exec(String((typeof location !== 'undefined' && location.search) || ''));
     if (!mm || typeof fetch !== 'function') return;
-    fetch('/api/shares/' + encodeURIComponent(mm[1]), { headers: { Accept: 'application/json' } })
-      .then(function (r) { return r.ok ? r.json() : null; })
+    API.call('get', '/api/shares/' + encodeURIComponent(mm[1]))
       .then(function (d) { if (d && d.payload) { S.shared = d.payload; render(); } })
       .catch(function () {});
   })();
@@ -1697,8 +1700,7 @@
 
   /* 探测共享服务端：有就是正式版（多人共享），没有就退回本地单机模式 */
   if (typeof fetch === 'function') {
-    fetch('/api/all', { headers: { Accept: 'application/json' } })
-      .then(function (r) { return r.ok ? r.json() : null; })
+    API.call('get', '/api/all')
       .then(function (d) {
         if (!d || !d.meals) return;
         S.online = true;
