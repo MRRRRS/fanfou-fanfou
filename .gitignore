@@ -1,0 +1,12 @@
+node_modules/
+
+# 运行时产生的数据，不要提交（每台机器自己生成）
+server/data.json
+
+# 打包中间产物
+tools/taxonomy_now.json
+*.log
+*.Rhistory
+.Rproj.user/
+.DS_Store
+Thumbs.db

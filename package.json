@@ -1,0 +1,17 @@
+{
+  "name": "fanfou-fanfou",
+  "version": "0.5.0",
+  "private": true,
+  "description": "饭否饭否 —— 替一群朋友把「今天吃什么」定下来的工具",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "build": "node tools/build_demo.js",
+    "test": "node tools/test_engine.js && node tools/test_parse.js",
+    "dev": "node tools/build_demo.js && node server/index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}
