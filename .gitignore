@@ -6,6 +6,9 @@ server/data.json
 # 打包中间产物
 tools/taxonomy_now.json
 *.log
+
+# 部署打包产物
+dist/
 *.Rhistory
 .Rproj.user/
 .DS_Store
