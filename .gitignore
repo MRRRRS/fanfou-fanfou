@@ -9,6 +9,8 @@ tools/taxonomy_now.json
 
 # 部署打包产物
 dist/
+_submit_tmp/
+*.zip
 *.Rhistory
 .Rproj.user/
 .DS_Store
