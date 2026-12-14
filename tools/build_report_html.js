@@ -21,12 +21,26 @@ function inline(s) {
     codes.push(c);
     return '\u0000' + (codes.length - 1) + '\u0000';
   });
+  // 图片转 base64 内联（HTML 会被移到临时目录，相对路径会失效）
+  const imgs = [];
+  s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, function (_, alt, src) {
+    try {
+      const f = path.join(ROOT, src);
+      const buf = fs.readFileSync(f);
+      const mime = /\.png$/i.test(f) ? 'image/png' : 'image/jpeg';
+      imgs.push('<img alt="' + esc(alt) + '" src="data:' + mime + ';base64,' + buf.toString('base64') + '">');
+    } catch (e) {
+      imgs.push('<span>[' + esc(alt) + ']</span>');
+    }
+    return '\u0001' + (imgs.length - 1) + '\u0001';
+  });
   s = esc(s);
   s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>');
   s = s.replace(/\u0000(\d+)\u0000/g, function (_, i) {
     return '<code>' + esc(codes[Number(i)]) + '</code>';
   });
+  s = s.replace(/\u0001(\d+)\u0001/g, function (_, i) { return imgs[Number(i)]; });
   return s;
 }
 
@@ -140,6 +154,7 @@ pre code { background: none; padding: 0; }
 blockquote { border-left: 3px solid #bbb; margin: 5pt 0; padding: 2pt 10pt; color: #444; background: #fafafa; }
 li { margin: 2pt 0; }
 a { color: #0b57d0; text-decoration: none; word-break: break-all; }
+img { display: block; max-width: 46%; max-height: 190mm; width: auto; margin: 8pt auto 4pt; border: 1px solid #ddd; border-radius: 4px; page-break-inside: avoid; }
 `;
 
 const doc = '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="utf-8">\n<title>饭否饭否 - 项目报告</title>\n<style>' + CSS + '</style>\n</head>\n<body>\n' + html.join('\n') + '\n</body>\n</html>\n';
